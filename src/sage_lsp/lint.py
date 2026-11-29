@@ -16,7 +16,8 @@ Plain-Python documents lint directly, unlowered.
 from __future__ import annotations
 
 import ast
-from typing import Any
+from collections.abc import Callable
+from optparse import Values
 
 import pycodestyle
 import sageparse
@@ -24,15 +25,13 @@ import sageparse.extensions.research
 from pyflakes import checker as pyflakes_checker
 
 from sage_lsp.preprocess import lowered_for
-from sage_lsp.server import SAGE_SYMBOLS, _has_sage_context
+from sage_lsp.server import SAGE_SYMBOLS, Diagnostic, _has_sage_context, _TextDocument
 
 _BUILTINS: tuple[str, ...] = SAGE_SYMBOLS + sageparse.RUNTIME_NAMES + sageparse.extensions.research.RUNTIME_NAMES
 
 _SOURCE = "sage-lsp"
 _ERROR = 1
 _WARNING = 2
-
-Diagnostic = dict[str, Any]
 
 
 def _diagnostic(
@@ -56,11 +55,11 @@ def _diagnostic(
 
 
 class _StyleReport(pycodestyle.BaseReport):
-    def __init__(self, options: Any) -> None:
+    def __init__(self, options: Values) -> None:
         super().__init__(options)
         self.findings: list[tuple[int, int, str, str]] = []
 
-    def error(self, line_number: int, offset: int, text: str, check: Any) -> str | None:
+    def error(self, line_number: int, offset: int, text: str, check: Callable[..., object]) -> str | None:
         code = super().error(line_number, offset, text, check)
         if code:
             self.findings.append((line_number, offset, code, text[5:]))
@@ -82,16 +81,17 @@ def _pyflakes_findings(python: str, builtins: tuple[str, ...]) -> tuple[list[tup
 
 def _pycodestyle_findings(python: str) -> list[tuple[int, int, str, str]]:
     style = pycodestyle.StyleGuide(reporter=_StyleReport)
+    report = _StyleReport(style.options)
     checker = pycodestyle.Checker(
         lines=python.splitlines(keepends=True),
         options=style.options,
-        report=_StyleReport(style.options),
+        report=report,
     )
     checker.check_all()
-    return checker.report.findings
+    return report.findings
 
 
-def lint_document(document: Any) -> list[Diagnostic]:
+def lint_document(document: _TextDocument) -> list[Diagnostic]:
     source = document.source
     if not _has_sage_context(document):
         return _lint_plain(source)

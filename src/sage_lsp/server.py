@@ -9,7 +9,7 @@ import re
 from collections.abc import Sequence
 from importlib.resources import files as resources_files
 from pathlib import Path
-from typing import Any, Final, Protocol, runtime_checkable
+from typing import Any, Final, Protocol, TypedDict, runtime_checkable
 from urllib.parse import unquote, urlparse
 
 from pylsp import hookimpl, lsp
@@ -63,6 +63,24 @@ SAGE_HINT_RE: Final[re.Pattern[str]] = re.compile(
 
 SAGE_EXTS: Final[tuple[str, ...]] = (".sage", ".spyx", ".sws", ".sagews")
 SAGE_LANG_IDS: Final[tuple[str, ...]] = ("sage", "sagews", "sage3")
+
+
+class _Position(TypedDict):
+    line: int
+    character: int
+
+
+class _Range(TypedDict):
+    start: _Position
+    end: _Position
+
+
+class Diagnostic(TypedDict):
+    source: str
+    range: _Range
+    message: str
+    code: str
+    severity: int
 
 
 @runtime_checkable
@@ -261,10 +279,10 @@ def _completion_items(
 
 @hookimpl
 def pylsp_settings() -> dict[str, Any]:
-    # This server owns linting end to end: Sage documents lint on their
-    # lowered Python with mapped positions (sage_lsp.lint), plain Python
-    # documents lint directly through the same hook.  The stock lint
-    # plugins would re-lint raw Sage source and re-introduce the noise.
+    """Disable stock lint plugins that would re-lint raw Sage source.
+
+    This server owns mapped diagnostics on lowered Sage and direct Python linting.
+    """
     return {
         "plugins": {
             "pyflakes": {"enabled": False},
@@ -277,7 +295,7 @@ def pylsp_settings() -> dict[str, Any]:
 
 
 @hookimpl
-def pylsp_lint(config: object, workspace: object, document: _TextDocument, is_saved: object) -> list[dict[str, Any]]:
+def pylsp_lint(config: object, workspace: object, document: _TextDocument, is_saved: object) -> list[Diagnostic]:
     from sage_lsp.lint import lint_document
 
     return lint_document(document)
