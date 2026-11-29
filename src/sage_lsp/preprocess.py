@@ -1,6 +1,6 @@
 """SagePython lowering for LSP documents, with incremental reuse.
 
-The compiler (``sagepython``, shipped with tree-sitter-sage) is sage-free:
+The compiler (``sageparse``, shipped with tree-sitter-sage) is sage-free:
 recognition comes from the tree-sitter-sage grammar and the output is
 ordinary Python plus a source map translating positions in both
 directions.  Documents are re-lowered incrementally across edits by
@@ -9,8 +9,8 @@ retaining the previous result per URI.
 
 from __future__ import annotations
 
-from sagepython import LoweredSource, lower
-from sagepython.research import EXTENSION as _RESEARCH_NOTATION
+from sageparse import LoweredSource, lower
+from sageparse.extensions.research import EXTENSION as _RESEARCH_NOTATION
 
 _CACHE: dict[str, LoweredSource] = {}
 

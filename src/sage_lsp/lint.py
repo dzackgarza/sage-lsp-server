@@ -21,14 +21,14 @@ from typing import Any
 import pycodestyle
 from pyflakes import checker as pyflakes_checker
 
-import sagepython
-import sagepython.research
+import sageparse
+import sageparse.extensions.research
 
 from sage_lsp.preprocess import lowered_for
 from sage_lsp.server import SAGE_SYMBOLS, _has_sage_context
 
 _BUILTINS: tuple[str, ...] = (
-    SAGE_SYMBOLS + sagepython.RUNTIME_NAMES + sagepython.research.RUNTIME_NAMES
+    SAGE_SYMBOLS + sageparse.RUNTIME_NAMES + sageparse.extensions.research.RUNTIME_NAMES
 )
 
 _SOURCE = "sage-lsp"
@@ -78,7 +78,7 @@ def _pyflakes_findings(
     """(warnings, syntax_error) from pyflakes over ``python``."""
     try:
         tree = ast.parse(python)
-    except SyntaxError as error:  # boundary: the parser reports via raise
+    except SyntaxError as error:
         return [], (error.lineno or 1, (error.offset or 1) - 1, error.msg or "invalid syntax")
     results = pyflakes_checker.Checker(tree, builtins=builtins)
     findings = []
@@ -136,7 +136,7 @@ def lint_document(document: Any) -> list[Diagnostic]:
         )
     for line, column, code, message in _pycodestyle_findings(lowered.python):
         if not source_map.exact_at_generated(line, column):
-            continue  # a finding about compiler-generated text
+            continue
         original = source_map.original_position(line, column)
         diagnostics.append(
             _diagnostic(
