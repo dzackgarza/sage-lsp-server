@@ -13,10 +13,12 @@ dependencies = [
   "python-lsp-server>=1.14.0",
   "pyflakes",
   "pycodestyle",
-  # The SagePython compiler ships with the grammar, tracked at git main.
   "tree-sitter",
   "tree-sitter-sage @ git+https://github.com/dzackgarza/tree-sitter-sage",
 ]
+
+[dependency-groups]
+dev = ["types-pyflakes"]
 
 [project.scripts]
 sage-lsp = "sage_lsp.__main__:main"

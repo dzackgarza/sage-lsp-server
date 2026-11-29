@@ -22,6 +22,10 @@ test-push:
 test-ci:
     @just -f ~/ai-review-ci/justfiles/python.just -d . test-ci
 
+[doc("Run the scheduled whole-tree audit (semgrep and debt scans) through the central implementation.")]
+ambient:
+    @just -f ~/ai-review-ci/justfiles/python.just -d . ambient
+
 [doc("Regenerate the Sage global-symbol manifest shipped with the server.")]
 refresh-sage-manifest:
     python3 scripts/generate_sage_all_manifest.py
