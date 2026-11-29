@@ -19,17 +19,14 @@ import ast
 from typing import Any
 
 import pycodestyle
-from pyflakes import checker as pyflakes_checker
-
 import sageparse
 import sageparse.extensions.research
+from pyflakes import checker as pyflakes_checker
 
 from sage_lsp.preprocess import lowered_for
 from sage_lsp.server import SAGE_SYMBOLS, _has_sage_context
 
-_BUILTINS: tuple[str, ...] = (
-    SAGE_SYMBOLS + sageparse.RUNTIME_NAMES + sageparse.extensions.research.RUNTIME_NAMES
-)
+_BUILTINS: tuple[str, ...] = SAGE_SYMBOLS + sageparse.RUNTIME_NAMES + sageparse.extensions.research.RUNTIME_NAMES
 
 _SOURCE = "sage-lsp"
 _ERROR = 1
@@ -63,18 +60,14 @@ class _StyleReport(pycodestyle.BaseReport):
         super().__init__(options)
         self.findings: list[tuple[int, int, str, str]] = []
 
-    def error(
-        self, line_number: int, offset: int, text: str, check: Any
-    ) -> str | None:
+    def error(self, line_number: int, offset: int, text: str, check: Any) -> str | None:
         code = super().error(line_number, offset, text, check)
         if code:
             self.findings.append((line_number, offset, code, text[5:]))
         return code
 
 
-def _pyflakes_findings(
-    python: str, builtins: tuple[str, ...]
-) -> tuple[list[tuple[int, int, str]], tuple[int, int, str] | None]:
+def _pyflakes_findings(python: str, builtins: tuple[str, ...]) -> tuple[list[tuple[int, int, str]], tuple[int, int, str] | None]:
     """(warnings, syntax_error) from pyflakes over ``python``."""
     try:
         tree = ast.parse(python)
@@ -83,9 +76,7 @@ def _pyflakes_findings(
     results = pyflakes_checker.Checker(tree, builtins=builtins)
     findings = []
     for message in results.messages:
-        findings.append(
-            (message.lineno, message.col, message.message % message.message_args)
-        )
+        findings.append((message.lineno, message.col, message.message % message.message_args))
     return findings, None
 
 
@@ -156,15 +147,9 @@ def _lint_plain(source: str) -> list[Diagnostic]:
     warnings, syntax_error = _pyflakes_findings(source, ())
     if syntax_error is not None:
         line, column, message = syntax_error
-        diagnostics.append(
-            _diagnostic(line - 1, column, column + 1, message, "syntax", _ERROR)
-        )
+        diagnostics.append(_diagnostic(line - 1, column, column + 1, message, "syntax", _ERROR))
     for line, column, message in warnings:
-        diagnostics.append(
-            _diagnostic(line - 1, column, column + 1, message, "pyflakes", _WARNING)
-        )
+        diagnostics.append(_diagnostic(line - 1, column, column + 1, message, "pyflakes", _WARNING))
     for line, column, code, message in _pycodestyle_findings(source):
-        diagnostics.append(
-            _diagnostic(line - 1, column, column + 1, message, code, _WARNING)
-        )
+        diagnostics.append(_diagnostic(line - 1, column, column + 1, message, code, _WARNING))
     return diagnostics
